@@ -1,0 +1,8 @@
+# 龙虾脑 · Windows 实机 Agent 生产依赖清单
+# 核心通信、B站热映检索、浏览器直达播放、PowerShell剪贴板与截图、桌面HUD 均为零依赖标准库。
+# 安装以下依赖可解锁完整 Windows UI Automation 控件树定位与精细化桌面控制：
+
+pywinauto>=0.6.8
+pyperclip>=1.8.2
+Pillow>=10.0.0
+pyautogui>=0.9.54
