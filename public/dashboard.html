@@ -1,0 +1,422 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<link rel="icon" href="/assets/lobster.svg" type="image/svg+xml">
+<title>龙虾脑 · 运营与实机设备看板</title>
+<style>
+  :root {
+    --primary: #e8442e; --bg: #0f172a; --card: #1e293b; --card-2: #263449;
+    --text: #f1f5f9; --text-2: #94a3b8; --green: #34d399; --amber: #fbbf24;
+    --red: #f87171; --blue: #60a5fa; --purple: #a78bfa;
+  }
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Segoe UI", sans-serif;
+    background: var(--bg); color: var(--text); min-height: 100vh; padding-bottom: 44px;
+  }
+  .topbar {
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 20px 28px; border-bottom: 1px solid #ffffff12; flex-wrap: wrap; gap: 12px;
+  }
+  .topbar .brand { display: flex; align-items: center; gap: 12px; }
+  .topbar .logo { font-size: 26px; }
+  .topbar h1 { font-size: 19px; font-weight: 700; }
+  .topbar .sub { font-size: 12px; color: var(--text-2); margin-top: 2px; }
+  .live-pill {
+    display: inline-flex; align-items: center; gap: 8px; background: var(--card);
+    padding: 8px 16px; border-radius: 999px; font-size: 12px; color: var(--text-2);
+  }
+  .live-pill .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--green); animation: blink 1.6s infinite; }
+  @keyframes blink { 0%,100% { opacity: 1; } 50% { opacity: .3; } }
+
+  .container { max-width: 1320px; margin: 0 auto; padding: 24px 28px; }
+  .back-link { display: inline-block; margin-bottom: 18px; color: var(--blue); font-size: 13px; text-decoration: none; }
+
+  /* KPI */
+  .kpi-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 14px; margin-bottom: 22px; }
+  .kpi { background: var(--card); border-radius: 16px; padding: 18px 20px; border: 1px solid #ffffff0d; }
+  .kpi .k-label { font-size: 12px; color: var(--text-2); display: flex; align-items: center; gap: 6px; }
+  .kpi .k-value { font-size: 30px; font-weight: 800; margin-top: 8px; letter-spacing: .5px; }
+  .kpi .k-sub { font-size: 11px; color: var(--text-2); margin-top: 6px; line-height: 1.4; }
+  .kpi .k-value.green { color: var(--green); }
+  .kpi .k-value.blue { color: var(--blue); }
+  .kpi .k-value.amber { color: var(--amber); }
+  .kpi .k-value.red { color: var(--red); }
+  .kpi .k-value.purple { color: var(--purple); }
+
+  /* Devices panel */
+  .devices-card {
+    background: var(--card); border-radius: 16px; padding: 20px 22px;
+    border: 1px solid #ffffff0d; margin-bottom: 22px;
+  }
+  .qr-banner {
+    background: linear-gradient(135deg, #1e293b 0%, #172554 100%);
+    border: 1px solid #3b82f644; border-radius: 16px; padding: 16px 20px;
+    margin-bottom: 22px; display: flex; align-items: center; gap: 18px; flex-wrap: wrap;
+  }
+  .qr-banner .qr-thumb {
+    background: #fff; padding: 8px; border-radius: 12px; flex-shrink: 0; line-height: 0;
+  }
+  .qr-banner h3 { font-size: 15px; margin-bottom: 6px; }
+  .qr-banner .qr-desc { font-size: 12.5px; color: var(--text-2); line-height: 1.6; }
+  .qr-banner .qr-link {
+    display: inline-block; margin-top: 6px; font-family: ui-monospace, monospace;
+    background: #0b1220; color: #93c5fd; padding: 5px 10px; border-radius: 8px; font-size: 12.5px;
+  }
+  .devices-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 14px; flex-wrap: wrap; gap: 10px; }
+  .devices-head h3 { font-size: 14px; font-weight: 700; }
+  .connect-cmd {
+    font-family: ui-monospace, SFMono-Regular, monospace; font-size: 11.5px;
+    background: #0b1220; color: #93c5fd; padding: 6px 12px; border-radius: 8px; border: 1px solid #ffffff12;
+  }
+  .device-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 12px; }
+  .dev-item {
+    background: var(--card-2); border-radius: 12px; padding: 14px 16px;
+    border: 1px solid #ffffff10; display: flex; flex-direction: column; gap: 8px;
+  }
+  .dev-top { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+  .dev-name { font-size: 13.5px; font-weight: 700; display: flex; align-items: center; gap: 7px; }
+  .dev-dot { width: 8px; height: 8px; border-radius: 50%; background: var(--green); }
+  .dev-dot.paused { background: var(--amber); }
+  .dev-dot.offline { background: var(--red); }
+  .dev-dot.sim { background: var(--blue); }
+  .dev-meta { font-size: 11.5px; color: var(--text-2); display: flex; gap: 10px; flex-wrap: wrap; }
+  .dev-caps { display: flex; gap: 6px; flex-wrap: wrap; }
+  .cap-pill { font-size: 10.5px; padding: 2px 8px; border-radius: 999px; background: #ffffff10; color: var(--text-2); }
+  .cap-pill.ok { background: #34d3991f; color: var(--green); }
+  .dev-btn {
+    align-self: flex-start; border: none; border-radius: 8px; padding: 5px 12px;
+    font-size: 11.5px; font-weight: 600; cursor: pointer; background: #d97706; color: #fff;
+  }
+  .dev-btn.resume { background: #16a34a; }
+
+  /* Chart cards */
+  .chart-grid { display: grid; grid-template-columns: 1.2fr 1fr 1fr; gap: 16px; margin-bottom: 22px; }
+  @media (max-width: 960px) { .chart-grid { grid-template-columns: 1fr; } }
+  .chart-card { background: var(--card); border-radius: 16px; padding: 20px 22px; border: 1px solid #ffffff0d; }
+  .chart-card h3 { font-size: 14px; font-weight: 700; margin-bottom: 18px; display: flex; align-items: center; gap: 8px; }
+
+  /* Bar chart */
+  .bars { display: flex; align-items: flex-end; gap: 10px; height: 150px; }
+  .bar-col { flex: 1; display: flex; flex-direction: column; align-items: center; gap: 6px; height: 100%; justify-content: flex-end; }
+  .bar {
+    width: 100%; max-width: 38px; border-radius: 6px 6px 0 0;
+    background: linear-gradient(180deg, var(--primary), #f87171); min-height: 3px;
+    transition: height .5s; position: relative;
+  }
+  .bar .v { position: absolute; top: -18px; left: 50%; transform: translateX(-50%); font-size: 10px; color: var(--text-2); }
+  .bar-label { font-size: 10px; color: var(--text-2); }
+
+  /* Dist list */
+  .dist-item { margin-bottom: 14px; }
+  .dist-item .d-top { display: flex; justify-content: space-between; font-size: 12.5px; margin-bottom: 6px; }
+  .dist-item .d-name { color: var(--text-2); }
+  .dist-item .d-val { font-weight: 700; }
+  .dist-item .d-track { height: 8px; background: #ffffff12; border-radius: 999px; overflow: hidden; }
+  .dist-item .d-fill { height: 100%; border-radius: 999px; transition: width .5s; }
+
+  /* Table */
+  .table-card { background: var(--card); border-radius: 16px; padding: 20px 22px; border: 1px solid #ffffff0d; overflow-x: auto; }
+  .table-card h3 { font-size: 14px; font-weight: 700; margin-bottom: 16px; }
+  table { width: 100%; border-collapse: collapse; min-width: 780px; }
+  th { text-align: left; font-size: 11px; color: var(--text-2); font-weight: 600; padding: 10px 12px; border-bottom: 1px solid #ffffff12; text-transform: uppercase; letter-spacing: .5px; }
+  td { font-size: 12.5px; padding: 12px; border-bottom: 1px solid #ffffff08; }
+  tr:last-child td { border-bottom: none; }
+  .badge { padding: 3px 10px; border-radius: 999px; font-size: 11px; font-weight: 600; }
+  .badge.success { background: #34d39922; color: var(--green); }
+  .badge.failed { background: #f8717122; color: var(--red); }
+  .badge.executing { background: #fbbf2422; color: var(--amber); }
+  .badge.other { background: #94a3b822; color: var(--text-2); }
+  .mode-pill { font-size: 10.5px; padding: 2px 7px; border-radius: 999px; font-weight: 600; }
+  .mode-pill.execute { background: #34d39922; color: var(--green); }
+  .mode-pill.dry-run { background: #fbbf2422; color: var(--amber); }
+  .mode-pill.simulated { background: #60a5fa22; color: var(--blue); }
+  .intent-tag { font-size: 11px; color: var(--text-2); }
+  .err-code { font-family: ui-monospace, monospace; font-size: 11px; color: var(--red); }
+  .empty-row { text-align: center; color: var(--text-2); padding: 30px 0 !important; }
+</style>
+</head>
+<body>
+
+<div class="topbar">
+  <div class="brand">
+    <img class="logo" src="/assets/lobster.svg" alt="" width="38" height="38">
+    <div>
+      <h1>龙虾脑 · 运营与实机设备看板</h1>
+      <div class="sub">v0.2 真机可靠视图 · SSE 实时推送 + 5 秒保底刷新</div>
+    </div>
+  </div>
+  <div class="live-pill"><span class="dot"></span>实时事件流 · 已连接</div>
+</div>
+
+<div class="container">
+  <a class="back-link" href="/">← 返回手机端遥控入口</a>
+
+  <div class="kpi-grid">
+    <div class="kpi">
+      <div class="k-label">📊 累计任务数</div>
+      <div class="k-value blue" id="kpiTotal">—</div>
+      <div class="k-sub" id="kpiRealSub">真机任务：—</div>
+    </div>
+    <div class="kpi">
+      <div class="k-label">✅ 任务完成率（北极星）</div>
+      <div class="k-value green" id="kpiRate">—</div>
+      <div class="k-sub" id="kpiFirstTrySub">首次成功率：— · 目标 ≥ 85%</div>
+    </div>
+    <div class="kpi">
+      <div class="k-label">🔄 异常自愈率</div>
+      <div class="k-value purple" id="kpiHeal">—</div>
+      <div class="k-sub" id="kpiHealSub">失败重试成功占比 · 目标 ≥ 50%</div>
+    </div>
+    <div class="kpi">
+      <div class="k-label">⏱ 端到端 P50 耗时</div>
+      <div class="k-value amber" id="kpiDur">—</div>
+      <div class="k-sub" id="kpiAvgSub">均值：—（入会≤15s / 电影≤20s）</div>
+    </div>
+    <div class="kpi">
+      <div class="k-label">🖥 在线实机 Agent</div>
+      <div class="k-value" id="kpiDevice">—</div>
+      <div class="k-sub" id="kpiDevSub">心跳状态监测</div>
+    </div>
+    <div class="kpi">
+      <div class="k-label">⚠️ 失败任务</div>
+      <div class="k-value red" id="kpiFailed">—</div>
+      <div class="k-sub">失败归因见下方异常分布</div>
+    </div>
+  </div>
+
+  <div class="qr-banner">
+    <div class="qr-thumb"><img id="dashQrImg" width="110" height="110" alt="手机扫码遥控二维码" /></div>
+    <div>
+      <h3>📱 手机扫码直接遥控这台电脑</h3>
+      <div class="qr-desc">确保手机与电脑连同一 Wi-Fi，扫码即可在手机浏览器输入语音/文字指令遥控电脑打开视频或腾讯会议。</div>
+      <div class="qr-link" id="dashLanUrl">加载局域网地址中…</div>
+      <div class="qr-desc" id="dashVpnHint" style="color:#fbbf24;margin-top:6px;display:none">
+        ⚠️ 检测到电脑启用了 VPN/代理 TUN 虚拟网卡，如手机无法打开上述地址，请确认同一 Wi-Fi 并检查代理是否拦截局域网直连。
+      </div>
+    </div>
+  </div>
+
+  <div class="devices-card">
+    <div class="devices-head">
+      <h3>🖥 已注册执行设备（真机优先 · 可远程一键暂停）</h3>
+      <div class="connect-cmd" id="connectCmd">python3 agent/windows_agent.py --server http://localhost:3399 --execute</div>
+    </div>
+    <div class="device-grid" id="deviceGrid"></div>
+  </div>
+
+  <div class="chart-grid">
+    <div class="chart-card">
+      <h3>📈 近 8 小时任务量</h3>
+      <div class="bars" id="hourlyBars"></div>
+    </div>
+    <div class="chart-card">
+      <h3>🎯 意图分布</h3>
+      <div id="intentDist"></div>
+    </div>
+    <div class="chart-card">
+      <h3>🚨 异常归因分布</h3>
+      <div id="errorDist"></div>
+    </div>
+  </div>
+
+  <div class="table-card">
+    <h3>📋 最近任务流水（实时）</h3>
+    <table>
+      <thead>
+        <tr>
+          <th>任务 ID</th><th>用户指令</th><th>意图</th><th>执行模式 / 设备</th><th>状态</th>
+          <th>耗时</th><th>错误码</th><th>时间</th>
+        </tr>
+      </thead>
+      <tbody id="taskTable"></tbody>
+    </table>
+  </div>
+</div>
+
+<script>
+const INTENT_META = {
+  movie_play: { name: '播放热门电影', color: 'var(--blue)' },
+  meeting_open: { name: '打开腾讯会议', color: 'var(--blue)' },
+  meeting_join: { name: '加入腾讯会议', color: 'var(--green)' },
+  meeting_create: { name: '创建腾讯会议', color: 'var(--purple)' },
+  unsupported: { name: '超出边界指令', color: 'var(--text-2)' },
+};
+const ERR_META = {
+  ERR_UNSUPPORTED: '超出白名单边界',
+  ERR_MISSING_PARAM: '缺少必要参数',
+  ERR_MEETING_CODE: '会议码不合法',
+  ERR_MEETING_CONFIRM_REQUIRED: '需在电脑上确认会议状态',
+  ERR_AGENT_TIMEOUT: '设备执行超时',
+  ERR_DEVICE_OFFLINE: '真机设备离线',
+  ERR_AGENT_PAUSED: '用户已暂停接管',
+  ERR_USER_CANCELLED: '用户主动中止',
+  ERR_APP_NOT_INSTALLED: '软件未安装',
+  ERR_LOGIN_REQUIRED: '软件未登录',
+  ERR_UI_LOCATOR_FAILED: '控件定位降级',
+  ERR_BROWSER_LAUNCH: '浏览器唤起失败',
+  ERR_EMPTY_INPUT: '空指令',
+};
+
+function esc(s) {
+  return String(s || '').replace(/[&<>"']/g, (c) => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[c]));
+}
+
+function fmtTime(ts) {
+  const d = new Date(ts);
+  return `${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')} ${String(d.getHours()).padStart(2,'0')}:${String(d.getMinutes()).padStart(2,'0')}`;
+}
+
+function fmtAgo(ts) {
+  const sec = Math.max(0, Math.round((Date.now() - ts) / 1000));
+  return sec < 60 ? `${sec}s 前` : `${Math.round(sec / 60)}m 前`;
+}
+
+document.getElementById('connectCmd').textContent =
+  `python3 agent/windows_agent.py --server ${window.location.origin} --execute`;
+
+async function toggleDevicePause(devId, currentlyPaused) {
+  const action = currentlyPaused ? 'resume' : 'pause';
+  try {
+    await fetch(`/api/devices/${encodeURIComponent(devId)}/${action}`, { method: 'POST' });
+    refresh();
+  } catch (_) {}
+}
+
+async function refresh() {
+  try {
+    const res = await fetch('/api/stats');
+    const { stats } = await res.json();
+    render(stats);
+  } catch (e) {}
+}
+
+function render(s) {
+  document.getElementById('kpiTotal').textContent = s.total;
+  document.getElementById('kpiRealSub').textContent = `真机完成 ${s.realTaskCount} 次` +
+    (s.realSuccessRate !== null ? ` · 真机成功率 ${s.realSuccessRate}%` : ' · 尚未产生真机任务');
+
+  document.getElementById('kpiRate').textContent = s.successRate + '%';
+  document.getElementById('kpiFirstTrySub').textContent = `首次成功率 ${s.firstTrySuccessRate}% · 目标 ≥ 85%`;
+
+  document.getElementById('kpiHeal').textContent = s.selfHealRate !== null ? s.selfHealRate + '%' : '—';
+  document.getElementById('kpiHealSub').textContent = s.retryCount ? `已重试 ${s.retryCount} 次 · 目标 ≥ 50%` : '暂无重试样本';
+
+  document.getElementById('kpiDur').textContent = (s.p50DurationMs / 1000).toFixed(1) + 's';
+  document.getElementById('kpiAvgSub').textContent = `平均 ${(s.avgDurationMs / 1000).toFixed(1)}s（入会≤15s / 电影≤20s）`;
+
+  document.getElementById('kpiDevice').textContent = `${s.realDevicesOnline} / ${s.realDevicesTotal}`;
+  document.getElementById('kpiDevSub').textContent = s.realDevicesOnline
+    ? '真机心跳正常 · 优先走真机通道'
+    : '无真机在线 · 自动回退内置模拟器';
+  document.getElementById('kpiFailed').textContent = s.failed;
+
+  // 设备卡片
+  document.getElementById('deviceGrid').innerHTML = (s.devices || []).map((d) => {
+    const dotCls = !d.isReal ? 'sim' : !d.online ? 'offline' : d.paused ? 'paused' : '';
+    const stateLabel = !d.isReal ? '内置模拟' : !d.online ? '离线' : d.paused ? '已暂停' : (d.status === 'busy' ? '执行中' : '在线待命');
+    const apps = d.installedApps || {};
+    const caps = [
+      `<span class="cap-pill ${apps.browser ? 'ok' : ''}">🌐 ${esc(apps.browser || '默认浏览器')}</span>`,
+      `<span class="cap-pill ${apps.wemeet ? 'ok' : ''}">📹 腾讯会议: ${apps.wemeet ? '已安装' : '未检测'}</span>`,
+      `<span class="cap-pill ${apps.uia ? 'ok' : ''}">🧩 UIA: ${apps.uia ? '就绪' : '降级模式'}</span>`,
+    ].join('');
+    const actionBtn = d.isReal && d.online
+      ? `<button class="dev-btn ${d.paused ? 'resume' : ''}" onclick="toggleDevicePause('${esc(d.id)}', ${d.paused})">${d.paused ? '▶ 恢复远程操控' : '⏸ 远程暂停接管'}</button>`
+      : '';
+    return `
+      <div class="dev-item">
+        <div class="dev-top">
+          <div class="dev-name"><span class="dev-dot ${dotCls}"></span>${esc(d.name)}</div>
+          <span class="mode-pill ${esc(d.mode)}">${d.mode === 'execute' ? '真机执行' : d.mode === 'dry-run' ? '真机预演' : '模拟'}</span>
+        </div>
+        <div class="dev-meta">
+          <span>状态：${stateLabel}</span>
+          <span>系统：${esc(d.platform)}</span>
+          ${d.isReal ? `<span>心跳：${fmtAgo(d.lastSeen)}</span>` : ''}
+          ${d.currentTaskId ? `<span>任务：${esc(d.currentTaskId)}</span>` : ''}
+        </div>
+        <div class="dev-caps">${caps}</div>
+        ${actionBtn}
+      </div>`;
+  }).join('');
+
+  // 小时柱状图
+  const maxCount = Math.max(...s.hourly.map(h => h.count), 1);
+  document.getElementById('hourlyBars').innerHTML = s.hourly.map(h => `
+    <div class="bar-col">
+      <div class="bar" style="height: ${Math.max(h.count / maxCount * 100, 4)}%"><span class="v">${h.count}</span></div>
+      <div class="bar-label">${h.label}</div>
+    </div>`).join('');
+
+  // 意图分布
+  const intentTotal = Object.values(s.intentDist).reduce((a, b) => a + b, 0) || 1;
+  document.getElementById('intentDist').innerHTML = Object.entries(s.intentDist)
+    .sort((a, b) => b[1] - a[1])
+    .map(([key, val]) => {
+      const meta = INTENT_META[key] || { name: key, color: 'var(--text-2)' };
+      return `
+      <div class="dist-item">
+        <div class="d-top"><span class="d-name">${meta.name}</span><span class="d-val">${val}</span></div>
+        <div class="d-track"><div class="d-fill" style="width: ${val / intentTotal * 100}%; background: ${meta.color}"></div></div>
+      </div>`;
+    }).join('') || '<div class="d-name">暂无数据</div>';
+
+  // 异常分布
+  const errEntries = Object.entries(s.errorDist).sort((a, b) => b[1] - a[1]);
+  const errTotal = errEntries.reduce((a, b) => a + b, 0) || 1;
+  document.getElementById('errorDist').innerHTML = errEntries.map(([key, val]) => `
+    <div class="dist-item">
+      <div class="d-top"><span class="d-name">${ERR_META[key] || key}</span><span class="d-val">${val}</span></div>
+      <div class="d-track"><div class="d-fill" style="width: ${val / errTotal * 100}%; background: var(--red)"></div></div>
+    </div>`).join('') || '<div class="d-name">🎉 暂无异常</div>';
+
+  // 任务流水
+  document.getElementById('taskTable').innerHTML = s.recent.map(t => {
+    const badgeCls = t.status === 'success' ? 'success' : t.status === 'failed' ? 'failed'
+      : ['executing', 'parsing', 'received', 'queued'].includes(t.status) ? 'executing' : 'other';
+    const mode = t.executionMode || 'simulated';
+    const modeLabel = mode === 'execute' ? '真机' : mode === 'dry-run' ? '预演' : '模拟';
+    return `
+    <tr>
+      <td style="font-family: ui-monospace, monospace; font-size: 11px; color: var(--text-2)">${esc(t.id)}${t.retryOf ? ' ↻' : ''}</td>
+      <td style="max-width: 240px;">${esc(t.instruction)}</td>
+      <td class="intent-tag">${(INTENT_META[t.intent] || {}).name || esc(t.intent)}</td>
+      <td><span class="mode-pill ${mode}">${modeLabel}</span> <span style="font-size:11px;color:var(--text-2)">${esc(t.device)}</span></td>
+      <td><span class="badge ${badgeCls}">${t.status === 'success' ? '成功' : t.status === 'failed' ? '失败' : t.status === 'queued' ? '排队中' : '执行中'}</span></td>
+      <td>${t.durationMs ? (t.durationMs / 1000).toFixed(1) + 's' : '—'}</td>
+      <td>${t.error && t.status === 'failed' ? `<span class="err-code">${esc(t.error.code)}</span>` : '—'}</td>
+      <td style="color: var(--text-2)">${fmtTime(t.createdAt)}</td>
+    </tr>`;
+  }).join('') || '<tr><td class="empty-row" colspan="8">暂无任务记录</td></tr>';
+}
+
+// SSE 实时联动刷新 + 5 秒保底轮询
+function connectSSE() {
+  const es = new EventSource('/api/events');
+  es.onmessage = () => refresh();
+  es.onerror = () => { setTimeout(connectSSE, 3000); es.close(); };
+}
+
+async function loadNetworkQr() {
+  try {
+    const res = await fetch('/api/network');
+    const data = await res.json();
+    if (data.ok && data.network) {
+      const u = data.network.primaryUrl;
+      document.getElementById('dashLanUrl').textContent = u;
+      document.getElementById('dashQrImg').src = '/api/qrcode?text=' + encodeURIComponent(u);
+      document.getElementById('dashVpnHint').style.display = data.network.hasVpnTun ? 'block' : 'none';
+    }
+  } catch (_) {}
+}
+
+loadNetworkQr();
+refresh();
+connectSSE();
+setInterval(refresh, 5000);
+</script>
+</body>
+</html>

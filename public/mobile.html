@@ -1,0 +1,763 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<link rel="icon" href="/assets/lobster.svg" type="image/svg+xml">
+<title>龙虾脑 · 一句话遥控你的电脑</title>
+<style>
+  :root {
+    --primary: #e8442e;
+    --primary-dark: #c73520;
+    --bg: #f6f7f9;
+    --card: #ffffff;
+    --text: #1a1d21;
+    --text-2: #6b7280;
+    --green: #16a34a;
+    --amber: #d97706;
+    --red: #dc2626;
+    --blue: #2563eb;
+    --radius: 16px;
+  }
+  * { margin: 0; padding: 0; box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Segoe UI", sans-serif;
+    background: var(--bg); color: var(--text);
+    max-width: 480px; margin: 0 auto; min-height: 100vh;
+    padding-bottom: 44px;
+  }
+  /* ---- Header ---- */
+  .header {
+    background: linear-gradient(135deg, var(--primary) 0%, var(--primary-dark) 100%);
+    color: #fff; padding: 20px 18px 22px;
+  }
+  .header .brand { display: flex; align-items: center; gap: 10px; }
+  .header .logo {
+    width: 42px; height: 42px; border-radius: 12px; background: rgba(255,255,255,.18);
+    display: flex; align-items: center; justify-content: center; font-size: 24px;
+  }
+  .header h1 { font-size: 20px; font-weight: 700; letter-spacing: .5px; }
+  .header .sub { font-size: 12px; opacity: .88; margin-top: 2px; }
+  .device-bar {
+    margin-top: 14px; display: flex; align-items: center; gap: 8px; flex-wrap: wrap;
+  }
+  .device-pill {
+    display: inline-flex; align-items: center; gap: 7px; flex: 1; min-width: 0;
+    background: rgba(255,255,255,.16); border-radius: 999px; padding: 6px 12px; font-size: 12px;
+  }
+  .device-pill .dot { width: 8px; height: 8px; border-radius: 50%; flex-shrink: 0; background: #4ade80; box-shadow: 0 0 6px #4ade80; }
+  .device-pill .dot.paused { background: #fbbf24; box-shadow: 0 0 6px #fbbf24; }
+  .device-pill .dot.sim { background: #93c5fd; box-shadow: 0 0 6px #93c5fd; }
+  .device-pill .dot.offline { background: #f87171; box-shadow: none; }
+  .device-select {
+    background: transparent; color: #fff; border: none; outline: none; font-size: 12px;
+    font-family: inherit; font-weight: 500; width: 100%; cursor: pointer;
+  }
+  .device-select option { color: var(--text); background: #fff; }
+  .pause-pill {
+    background: rgba(0,0,0,.22); color: #fff; border: 1px solid rgba(255,255,255,.32);
+    border-radius: 999px; padding: 6px 12px; font-size: 11.5px; font-weight: 600;
+    cursor: pointer; white-space: nowrap; transition: all .15s;
+  }
+  .pause-pill.is-paused { background: #16a34a; border-color: #4ade80; }
+  .pause-pill:active { transform: scale(.96); }
+  .qr-btn {
+    margin-left: auto; background: rgba(255,255,255,.18); color: #fff; border: 1px solid rgba(255,255,255,.32);
+    border-radius: 999px; padding: 6px 11px; font-size: 11.5px; font-weight: 600; cursor: pointer; white-space: nowrap;
+  }
+  .qr-modal-mask {
+    display: none; position: fixed; inset: 0; background: rgba(15,23,42,.68); z-index: 120;
+    align-items: center; justify-content: center; padding: 20px;
+  }
+  .qr-modal-mask.show { display: flex; }
+  .qr-modal {
+    background: #fff; color: var(--text); border-radius: 20px; padding: 20px; width: 100%; max-width: 340px;
+    text-align: center; box-shadow: 0 20px 40px rgba(0,0,0,.25);
+  }
+  .qr-modal h3 { font-size: 16px; margin-bottom: 6px; }
+  .qr-modal .qr-sub { font-size: 12px; color: var(--text-2); line-height: 1.5; margin-bottom: 12px; }
+  .qr-modal .qr-box {
+    background: #f8fafc; border-radius: 14px; padding: 12px; display: inline-flex; margin-bottom: 10px;
+    border: 1px solid #e5e7eb;
+  }
+  .qr-modal .qr-url {
+    font-family: ui-monospace, monospace; font-size: 12px; background: #f3f4f6; color: var(--blue);
+    padding: 8px 10px; border-radius: 10px; word-break: break-all; margin-bottom: 10px;
+  }
+  .qr-modal .qr-tip {
+    font-size: 11.5px; color: var(--amber); background: #fffbeb; border: 1px solid #fde68a;
+    border-radius: 10px; padding: 8px 10px; text-align: left; line-height: 1.5; margin-bottom: 12px;
+  }
+  .qr-close {
+    width: 100%; background: var(--primary); color: #fff; border: none; border-radius: 12px;
+    padding: 10px; font-size: 13.5px; font-weight: 600; cursor: pointer;
+  }
+  /* ---- Input ---- */
+  .composer { padding: 16px 16px 4px; }
+  .composer .label { font-size: 13px; color: var(--text-2); margin-bottom: 10px; font-weight: 600; }
+  .input-wrap {
+    background: var(--card); border-radius: var(--radius); padding: 4px;
+    box-shadow: 0 2px 12px rgba(0,0,0,.06); border: 1.5px solid transparent;
+    transition: border-color .2s;
+  }
+  .input-wrap:focus-within { border-color: var(--primary); }
+  textarea {
+    width: 100%; border: none; outline: none; resize: none;
+    font-size: 15.5px; line-height: 1.55; padding: 12px 12px 6px;
+    background: transparent; color: var(--text); font-family: inherit;
+    min-height: 56px;
+  }
+  .input-actions { display: flex; justify-content: space-between; align-items: center; padding: 4px 8px 8px 12px; }
+  .input-actions .hint { font-size: 11px; color: var(--text-2); }
+  .send-btn {
+    background: var(--primary); color: #fff; border: none; border-radius: 12px;
+    padding: 10px 20px; font-size: 14.5px; font-weight: 600; cursor: pointer;
+    display: flex; align-items: center; gap: 6px; transition: transform .1s, opacity .2s;
+  }
+  .send-btn:active { transform: scale(.96); }
+  .send-btn:disabled { opacity: .5; }
+  /* ---- Chips ---- */
+  .chips { display: flex; gap: 8px; overflow-x: auto; padding: 12px 16px; scrollbar-width: none; }
+  .chips::-webkit-scrollbar { display: none; }
+  .chip {
+    flex-shrink: 0; background: var(--card); border: 1px solid #e5e7eb;
+    border-radius: 999px; padding: 8px 14px; font-size: 12.5px; color: var(--text);
+    cursor: pointer; white-space: nowrap; transition: all .15s;
+  }
+  .chip:active { background: #fde8e4; border-color: var(--primary); }
+  #quickMeetingBtn { background: var(--blue); color: #fff; border-color: var(--blue); font-weight: 600; }
+  #quickMeetingBtn:disabled { opacity: .6; cursor: wait; }
+  .chip.demo-fail { border-style: dashed; color: var(--red); }
+  /* ---- Task card ---- */
+  .task-section { padding: 8px 16px; }
+  .task-card {
+    background: var(--card); border-radius: var(--radius); overflow: hidden;
+    box-shadow: 0 2px 12px rgba(0,0,0,.06); margin-bottom: 16px;
+  }
+  .task-head {
+    padding: 16px; display: flex; align-items: flex-start; gap: 12px;
+    border-bottom: 1px solid #f0f1f3;
+  }
+  .task-icon {
+    width: 40px; height: 40px; border-radius: 12px; flex-shrink: 0;
+    display: flex; align-items: center; justify-content: center; font-size: 20px;
+  }
+  .task-icon.movie { background: #eef2ff; }
+  .task-icon.open { background: #eff6ff; }
+  .task-icon.join { background: #ecfdf5; }
+  .task-icon.create { background: #fff7ed; }
+  .task-icon.unknown { background: #f3f4f6; }
+  .task-instr { font-size: 14.5px; font-weight: 600; line-height: 1.45; word-break: break-all; }
+  .task-meta { font-size: 11px; color: var(--text-2); margin-top: 5px; display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+  .mode-chip {
+    display: inline-flex; align-items: center; gap: 3px; font-size: 10.5px; font-weight: 600;
+    padding: 2px 7px; border-radius: 999px;
+  }
+  .mode-chip.execute { background: #dcfce7; color: var(--green); }
+  .mode-chip.dry-run { background: #fef3c7; color: var(--amber); }
+  .mode-chip.simulated { background: #eff6ff; color: var(--blue); }
+  .status-badge {
+    margin-left: auto; flex-shrink: 0; font-size: 11px; font-weight: 600;
+    padding: 4px 10px; border-radius: 999px;
+  }
+  .status-badge.executing, .status-badge.queued, .status-badge.manual { background: #fef3c7; color: var(--amber); }
+  .status-badge.success { background: #dcfce7; color: var(--green); }
+  .status-badge.failed { background: #fee2e2; color: var(--red); }
+  .status-badge.received, .status-badge.parsing { background: #e5e7eb; color: var(--text-2); }
+  /* ---- Steps ---- */
+  .steps { padding: 14px 16px 6px; }
+  .step { display: flex; gap: 12px; position: relative; padding-bottom: 16px; }
+  .step:last-child { padding-bottom: 6px; }
+  .step-rail { display: flex; flex-direction: column; align-items: center; width: 22px; flex-shrink: 0; }
+  .step-dot {
+    width: 22px; height: 22px; border-radius: 50%; display: flex; align-items: center;
+    justify-content: center; font-size: 11px; z-index: 1;
+    background: #e5e7eb; color: var(--text-2); transition: all .3s;
+  }
+  .step-line { width: 2px; flex: 1; background: #e5e7eb; margin-top: 2px; }
+  .step.done .step-dot { background: var(--green); color: #fff; }
+  .step.done .step-line { background: var(--green); }
+  .step.running .step-dot { background: var(--amber); color: #fff; animation: pulse 1.2s infinite; }
+  .step.failed .step-dot { background: var(--red); color: #fff; }
+  .step.pending .step-dot { background: #f3f4f6; color: #c0c4cc; }
+  @keyframes pulse {
+    0%, 100% { box-shadow: 0 0 0 0 rgba(217,119,6,.4); }
+    50% { box-shadow: 0 0 0 6px rgba(217,119,6,0); }
+  }
+  .step-body { flex: 1; padding-top: 2px; }
+  .step-name { font-size: 13.5px; font-weight: 500; line-height: 1.4; }
+  .step.pending .step-name { color: #a3a8b0; }
+  .step-detail { font-size: 11.5px; color: var(--text-2); margin-top: 3px; line-height: 1.45; }
+  .running-actions {
+    padding: 0 16px 14px; display: flex; justify-content: flex-end;
+  }
+  .cancel-btn {
+    background: #fee2e2; color: var(--red); border: 1px solid #fecaca;
+    border-radius: 10px; padding: 7px 14px; font-size: 12px; font-weight: 600; cursor: pointer;
+  }
+  /* ---- Result / Error ---- */
+  .result-box {
+    margin: 6px 16px 16px; border-radius: 12px; padding: 14px;
+    display: flex; gap: 10px; align-items: flex-start;
+  }
+  .result-box.success { background: #f0fdf4; border: 1px solid #bbf7d0; }
+  .result-box.manual { background: #fffbeb; border: 1px solid #fde68a; }
+  .result-box.failed { background: #fef2f2; border: 1px solid #fecaca; }
+  .result-box .r-icon { font-size: 18px; line-height: 1.3; }
+  .result-box .r-title { font-size: 13.5px; font-weight: 700; }
+  .result-box.success .r-title { color: var(--green); }
+  .result-box.failed .r-title { color: var(--red); }
+  .result-box .r-desc { font-size: 12.5px; color: var(--text-2); margin-top: 4px; line-height: 1.55; }
+  .result-box .r-link {
+    display: inline-block; margin-top: 8px; font-size: 12.5px; color: var(--primary);
+    text-decoration: none; font-weight: 600;
+  }
+  .degrade-tag {
+    display: inline-block; margin-top: 6px; background: #fffbeb; color: var(--amber);
+    border: 1px solid #fde68a; border-radius: 8px; padding: 4px 8px; font-size: 11.5px; font-weight: 600;
+  }
+  .btn-row { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 10px; }
+  .retry-btn {
+    background: var(--primary); color: #fff; border: none;
+    border-radius: 10px; padding: 8px 16px; font-size: 12.5px; font-weight: 600; cursor: pointer;
+  }
+  .edit-btn {
+    background: #fff; color: var(--text); border: 1px solid #d1d5db;
+    border-radius: 10px; padding: 8px 14px; font-size: 12.5px; font-weight: 600; cursor: pointer;
+  }
+  .evidence-strip { display: flex; gap: 8px; margin-top: 10px; flex-wrap: wrap; }
+  .evidence-strip a {
+    font-size: 11.5px; color: var(--blue); text-decoration: none;
+    background: #eff6ff; padding: 4px 8px; border-radius: 8px;
+  }
+  /* ---- Empty state ---- */
+  .empty { text-align: center; padding: 44px 24px; color: var(--text-2); }
+  .empty .e-icon { font-size: 44px; margin-bottom: 12px; }
+  .empty .e-title { font-size: 15px; font-weight: 600; color: var(--text); margin-bottom: 6px; }
+  .empty .e-desc { font-size: 12.5px; line-height: 1.7; }
+  /* ---- Toast ---- */
+  .toast {
+    position: fixed; top: 16px; left: 50%; transform: translateX(-50%) translateY(-80px);
+    background: rgba(26,29,33,.92); color: #fff; border-radius: 12px;
+    padding: 12px 18px; font-size: 13px; max-width: 86vw; z-index: 99;
+    transition: transform .35s cubic-bezier(.2,.9,.3,1.2); line-height: 1.5;
+  }
+  .toast.show { transform: translateX(-50%) translateY(0); }
+  .toast.error { background: rgba(220,38,38,.95); }
+  /* ---- Footer link ---- */
+  .foot-link { text-align: center; margin-top: 8px; }
+  .foot-link a {
+    font-size: 12px; color: var(--text-2); text-decoration: none;
+    padding: 8px 16px; border: 1px solid #e5e7eb; border-radius: 999px; background: var(--card);
+  }
+  #meetingConfirm { width: min(350px, 90vw); border: none; margin: auto; border-radius: 16px; padding: 22px; color: var(--text); }
+  #meetingConfirm::backdrop { background: rgba(15,23,42,.46); }
+  #meetingConfirm h3 { font-size: 17px; margin-bottom: 10px; }
+  #meetingConfirm p { font-size: 14px; line-height: 1.6; color: var(--text-2); }
+  #meetingConfirm form { display: flex; justify-content: flex-end; gap: 12px; margin-top: 18px; }
+  #meetingState { color: var(--text-2); margin: 4px 16px; font-size: 12px; }
+</style>
+</head>
+<body>
+
+<div class="header">
+  <div class="brand">
+    <img class="logo" src="/assets/lobster.svg" alt="" width="38" height="38">
+    <div>
+      <h1>龙虾脑</h1>
+      <div class="sub">一句话，遥控你的电脑 · v0.2 真机调度</div>
+    </div>
+    <button class="qr-btn" id="qrOpenBtn" onclick="openQrModal()">📱 手机扫码</button>
+  </div>
+  <div class="device-bar">
+    <div class="device-pill">
+      <span class="dot sim" id="deviceDot"></span>
+      <select class="device-select" id="deviceSelect" aria-label="选择执行设备">
+        <option value="auto">自动路由（优先在线真机）</option>
+      </select>
+    </div>
+    <button class="pause-pill" id="pauseBtn" style="display:none" onclick="togglePause()">⏸ 暂停操控</button>
+  </div>
+</div>
+
+<div class="composer">
+  <div class="label">你想让电脑做什么？</div>
+  <div class="input-wrap">
+    <textarea id="instruction" placeholder="例如：打开腾讯会议"></textarea>
+    <div class="input-actions">
+      <span class="hint">支持口语化表达，回车发送</span>
+      <button class="send-btn" id="sendBtn" onclick="submitTask()">执行任务 →</button>
+    </div>
+  </div>
+</div>
+
+<div class="chips">
+  <button type="button" class="chip" id="quickMeetingBtn" onclick="submitTask('quick')" aria-describedby="meetingState">⚡ 快速会议</button>
+  <button type="button" class="chip" onclick="quickRun('打开腾讯会议')">🖥️ 打开腾讯会议</button>
+  <button type="button" class="chip" onclick="fill('加入腾讯会议，会议码')">📹 输入会议码加入</button>
+  <div class="chip" onclick="quickRun('搜索一部热门电影并播放相关视频')">🎬 一键播热映电影</div>
+  <div class="chip" onclick="quickRun('我想看科幻片')">🚀 播热门科幻片</div>
+  <div class="chip" onclick="fill('加入会议但忘了会议码')">⚠️ 缺参数示例</div>
+  <div class="chip" onclick="fill('帮我订一张明天去上海的高铁票')">🚫 超出边界示例</div>
+  <div class="chip demo-fail" onclick="fill('搜索一部热门电影并播放相关视频 模拟失败')">💥 模拟执行失败</div>
+</div>
+
+<div id="meetingState" hidden></div>
+<dialog id="meetingConfirm" aria-labelledby="meetingPrompt">
+  <h3 id="meetingPrompt"></h3>
+  <p>确认后将操作电脑上的腾讯会议。请保持电脑解锁，不要切换窗口。无法确认麦克风和摄像头均关闭时将停止提交。</p>
+  <form method="dialog">
+    <button value="cancel" class="edit-btn" autofocus>取消</button>
+    <button value="confirm" class="send-btn" id="confirmMeetingBtn">确认</button>
+  </form>
+</dialog>
+<div class="task-section" id="taskSection">
+  <div class="empty" id="emptyState">
+    <div class="e-icon">🦞</div>
+    <div class="e-title">还没有任务</div>
+    <div class="e-desc">输入一句自然语言指令，或点击上方快捷指令<br>检测到真机 Agent 时将自动真实操控电脑，否则使用内置模拟器演示</div>
+  </div>
+</div>
+
+<div class="foot-link">
+  <a href="/dashboard">📊 查看运营数据看板（设备与指标）</a>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<div class="qr-modal-mask" id="qrModal" onclick="if(event.target===this) closeQrModal()">
+  <div class="qr-modal">
+    <h3>📱 手机扫码直接遥控这台电脑</h3>
+    <div class="qr-sub">手机与电脑连同一 Wi-Fi，用系统相机 / 微信扫码打开即可遥控</div>
+    <div class="qr-box"><img id="qrImg" alt="手机扫码连接二维码" width="180" height="180" /></div>
+    <div class="qr-url" id="qrUrlText">正在获取局域网地址…</div>
+    <div class="qr-tip" id="qrVpnTip" style="display:none">
+      ⚠️ 检测到电脑正开启代理/VPN 虚拟网卡。若手机扫码打不开，请确认手机与电脑在同一 Wi-Fi，或暂时关闭代理的「TUN 接管」后重试。
+    </div>
+    <button class="qr-close" onclick="closeQrModal()">关闭</button>
+  </div>
+</div>
+
+<script>
+const API = '';
+const pairing = new URLSearchParams(location.hash.slice(1)).get('meeting');
+if (/^[0-9a-f]{64}$/.test(pairing || '')) {
+  sessionStorage.setItem('meetingControl', pairing);
+  history.replaceState(null, '', location.pathname + location.search);
+}
+let currentTask = null;
+let lastQuickClick = -Infinity;
+let devicesList = [];
+let eventSource = null;
+
+function esc(s) {
+  return String(s || '').replace(/[&<>"']/g, (c) => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[c]));
+}
+
+function fill(text) {
+  document.getElementById('instruction').value = text;
+  document.getElementById('instruction').focus();
+}
+
+function quickRun(text) {
+  document.getElementById('instruction').value = text;
+  submitTask();
+}
+
+async function openQrModal() {
+  document.getElementById('qrModal').classList.add('show');
+  try {
+    const res = await fetch(API + '/api/network', { cache: 'no-store' });
+    const data = await res.json();
+    if (data.ok && data.network) {
+      const url = data.network.primaryUrl;
+      document.getElementById('qrUrlText').textContent = url;
+      document.getElementById('qrImg').src = API + '/api/qrcode?text=' + encodeURIComponent(url) + '&t=' + Date.now();
+      document.getElementById('qrVpnTip').style.display = data.network.hasVpnTun ? 'block' : 'none';
+    }
+  } catch (e) {
+    document.getElementById('qrUrlText').textContent = window.location.origin + '/';
+  }
+}
+
+function closeQrModal() {
+  document.getElementById('qrModal').classList.remove('show');
+}
+
+function toast(msg, isError) {
+  const el = document.getElementById('toast');
+  el.textContent = msg;
+  el.className = 'toast show' + (isError ? ' error' : '');
+  clearTimeout(el._t);
+  el._t = setTimeout(() => el.className = 'toast' + (isError ? ' error' : ''), 3400);
+}
+
+function activeRealDevice() {
+  const sel = document.getElementById('deviceSelect').value;
+  if (sel && sel !== 'auto') {
+    const exact = devicesList.find((d) => d.id === sel);
+    if (exact && exact.isReal) return exact;
+    return null;
+  }
+  return devicesList.find((d) => d.isReal && d.online) || null;
+}
+
+function renderDevices(list) {
+  devicesList = list || [];
+  const select = document.getElementById('deviceSelect');
+  const prev = select.value || 'auto';
+
+  const onlineReal = devicesList.filter((d) => d.isReal && d.online);
+  const autoLabel = onlineReal.length
+    ? `自动：${onlineReal[0].name} · ${onlineReal[0].paused ? '已暂停' : (onlineReal[0].mode === 'execute' ? '真机执行' : '真机预演')}`
+    : '自动：内置模拟器（无真机在线）';
+
+  const opts = [`<option value="auto">${esc(autoLabel)}</option>`];
+  for (const d of devicesList) {
+    const tag = !d.isReal
+      ? '模拟演示'
+      : !d.online ? '离线' : d.paused ? '已暂停' : (d.mode === 'execute' ? '真机执行' : '真机预演');
+    opts.push(`<option value="${esc(d.id)}">${esc(d.name)} · ${tag}</option>`);
+  }
+  select.innerHTML = opts.join('');
+  if ([...select.options].some((o) => o.value === prev)) select.value = prev;
+
+  updateHeaderControls();
+}
+
+function updateHeaderControls() {
+  const dot = document.getElementById('deviceDot');
+  const pauseBtn = document.getElementById('pauseBtn');
+  const realDev = activeRealDevice();
+  const sel = document.getElementById('deviceSelect').value;
+  const chosen = sel === 'auto' ? realDev : devicesList.find((d) => d.id === sel);
+
+  const state = document.getElementById('meetingState');
+  state.hidden = !(chosen?.mode === 'execute' && chosen?.installedApps?.meetingHelper);
+  state.textContent = chosen?.installedApps?.meetingAccessibility
+    ? '首次在 Mac 上填写个人会议号，之后一键入会。默认关麦、关摄像头。'
+    : '会议助手尚未获得腾讯会议控制权限';
+  if (chosen && chosen.isReal) {
+    dot.className = 'dot ' + (!chosen.online ? 'offline' : chosen.paused ? 'paused' : '');
+    if (chosen.online) {
+      pauseBtn.style.display = 'inline-block';
+      pauseBtn.textContent = chosen.paused ? '▶ 恢复操控' : '⏸ 暂停操控';
+      pauseBtn.className = 'pause-pill' + (chosen.paused ? ' is-paused' : '');
+    } else {
+      pauseBtn.style.display = 'none';
+    }
+  } else {
+    dot.className = 'dot sim';
+    pauseBtn.style.display = 'none';
+  }
+}
+
+async function togglePause() {
+  const realDev = activeRealDevice();
+  if (!realDev) return;
+  const action = realDev.paused ? 'resume' : 'pause';
+  try {
+    const res = await fetch(`${API}/api/devices/${encodeURIComponent(realDev.id)}/${action}`, { method: 'POST' });
+    const data = await res.json();
+    if (!data.ok) throw new Error(data.message || '操作失败');
+    toast(action === 'pause' ? '⏸ 已远程暂停电脑操控' : '▶ 已恢复电脑远程操控');
+    await loadDevices();
+  } catch (e) {
+    toast('切换控制状态失败：' + e.message, true);
+  }
+}
+
+async function loadDevices() {
+  try {
+    const res = await fetch(API + '/api/devices');
+    const data = await res.json();
+    if (data.ok) renderDevices(data.devices);
+  } catch (_) {}
+}
+
+async function requestTask(path, body) {
+  const headers = { 'Content-Type': 'application/json' };
+  const key = sessionStorage.getItem('meetingControl');
+  if (key) headers['X-Meeting-Control'] = key;
+  const post = async (payload) => (await fetch(path, {
+    method: 'POST', headers, body: JSON.stringify(payload),
+  })).json();
+  let data = await post(body);
+  if (!data.ok && data.confirmMeeting) {
+    const dialog = document.getElementById('meetingConfirm');
+    if (dialog.open) return null;
+    document.getElementById('meetingPrompt').textContent = data.message;
+    document.getElementById('confirmMeetingBtn').textContent =
+      data.confirmMeeting === 'create' ? '确认建会' : '确认加入';
+    dialog.returnValue = '';
+    const done = new Promise(resolve => dialog.addEventListener('close', resolve, {once: true}));
+    dialog.showModal();
+    await done;
+    if (dialog.returnValue !== 'confirm') return null;
+    data = await post({ ...body, confirmMeeting: data.confirmMeeting });
+  }
+  if (!data.ok) throw new Error(data.message || '指令未发出');
+  return data.task;
+}
+
+async function submitTask(action) {
+  const input = document.getElementById('instruction');
+  // Only the dedicated button confirms a fixed action. Never confirm typed text.
+  const configure = action === 'configure';
+  const quickMeeting = action === 'quick' || configure;
+  const text = configure ? '设置个人会议号后发起快速会议' : quickMeeting ? '发起快速会议' : input.value.trim();
+  if (!text) { toast('请先输入一句指令，例如：打开腾讯会议', true); return; }
+
+  const btn = document.getElementById('sendBtn');
+  const quickBtn = document.getElementById('quickMeetingBtn');
+  if (btn.disabled || (quickMeeting && quickBtn.disabled)) return;
+  const device = activeRealDevice();
+  if (quickMeeting && (!device?.online || device.mode !== 'execute' || device.paused)) {
+    toast('快速会议需要在线且未暂停的真机，请选择「真机执行」。', true);
+    return;
+  }
+  if (quickMeeting && (device.status === 'busy' || device.currentTaskId)) {
+    toast('电脑正在执行任务，请稍后再试。', true);
+    return;
+  }
+  if (quickMeeting) {
+    // A fast reply can re-enable the button between the two clicks of a double-click.
+    const now = performance.now();
+    if (now - lastQuickClick < 1500) return;
+    lastQuickClick = now;
+  }
+  btn.disabled = true;
+  quickBtn.disabled = true;
+
+  try {
+    const deviceId = document.getElementById('deviceSelect').value || 'auto';
+    const task = await requestTask(API + '/api/tasks', quickMeeting
+      ? { instruction: text, deviceId: device.id, confirmMeeting: 'create' }
+      : { instruction: text, deviceId });
+    if (!task) return;
+    currentTask = task;
+    renderTask(currentTask);
+    toast('✅ 指令已下发，实时同步状态中…');
+    if (!quickMeeting) input.value = '';
+    if (currentTask.error && currentTask.status === 'failed') {
+      toast('⚠️ ' + currentTask.error.message, true);
+    }
+  } catch (e) {
+    toast(e.message, true);
+  } finally {
+    btn.disabled = false;
+    updateQuickButton();
+  }
+}
+
+function updateQuickButton() {
+  const btn = document.getElementById('quickMeetingBtn');
+  const pending = currentTask?.intent === 'meeting_create' &&
+    ['received', 'parsing', 'queued', 'executing'].includes(currentTask.status);
+  btn.disabled = pending || document.getElementById('sendBtn').disabled;
+  btn.textContent = pending ? '正在进入会议…' : '⚡ 快速会议';
+}
+
+async function retryTask(taskId) {
+  try {
+    const deviceId = document.getElementById('deviceSelect').value || 'auto';
+    const task = await requestTask(`${API}/api/tasks/${encodeURIComponent(taskId)}/retry`, { deviceId });
+    if (!task) return;
+    currentTask = task;
+    renderTask(currentTask);
+    toast('🔄 已发起一键重试…');
+  } catch (e) {
+    toast('重试失败：' + e.message, true);
+  }
+}
+
+async function cancelTask(taskId) {
+  try {
+    const res = await fetch(`${API}/api/tasks/${encodeURIComponent(taskId)}/cancel`, { method: 'POST' });
+    const data = await res.json();
+    if (!data.ok) throw new Error(data.message || '取消失败');
+    currentTask = data.task;
+    renderTask(currentTask);
+    toast('🛑 已发送中止指令');
+  } catch (e) {
+    toast('中止失败：' + e.message, true);
+  }
+}
+
+function intentIcon(intent) {
+  return { movie_play: '🎬', meeting_open: '🖥️', meeting_join: '📹', meeting_create: '➕' }[intent] || '❓';
+}
+function intentName(intent) {
+  return { movie_play: '播放热门电影', meeting_open: '打开腾讯会议', meeting_join: '加入腾讯会议', meeting_create: '创建腾讯会议' }[intent] || '未识别指令';
+}
+function intentClass(intent) {
+  return { movie_play: 'movie', meeting_open: 'open', meeting_join: 'join', meeting_create: 'create' }[intent] || 'unknown';
+}
+function statusName(s) {
+  return { received: '已接收', parsing: '解析中', queued: '等待真机领单', executing: '执行中', success: '成功', failed: '失败' }[s] || s;
+}
+function modeBadge(mode) {
+  if (mode === 'execute') return '<span class="mode-chip execute">⚡ 真机执行</span>';
+  if (mode === 'dry-run') return '<span class="mode-chip dry-run">🧪 真机预演</span>';
+  return '<span class="mode-chip simulated">🎭 模拟演示</span>';
+}
+
+function renderTask(task) {
+  updateQuickButton();
+  document.getElementById('emptyState').style.display = 'none';
+  const t = new Date(task.createdAt);
+  const timeStr = `${String(t.getHours()).padStart(2,'0')}:${String(t.getMinutes()).padStart(2,'0')}`;
+  const durStr = task.durationMs ? (task.durationMs / 1000).toFixed(1) + 's' : '—';
+  const occupied = ['ERR_IN_MEETING', 'ERR_MEETING_BUSY'].includes(task.error?.code);
+  const personal = ['发起快速会议', '设置个人会议号后发起快速会议'].includes(task.instruction);
+  const manual = occupied || task.error?.code === 'ERR_MEETING_CONFIRM_REQUIRED';
+  const isRunning = ['received', 'parsing', 'queued', 'executing'].includes(task.status);
+
+  let stepsHtml = '';
+  if (task.steps && task.steps.length) {
+    stepsHtml = '<div class="steps">' + task.steps.map((s, i) => {
+      const icon = s.status === 'done' ? '✓' : s.status === 'failed' ? '✕' : s.status === 'running' ? '' : i + 1;
+      const stepDur = s.durationMs ? ` (${(s.durationMs / 1000).toFixed(1)}s)` : '';
+      return `
+        <div class="step ${s.status}">
+          <div class="step-rail">
+            <div class="step-dot">${icon}</div>
+            ${i < task.steps.length - 1 ? '<div class="step-line"></div>' : ''}
+          </div>
+          <div class="step-body">
+            <div class="step-name">${esc(s.name)}${stepDur}</div>
+            <div class="step-detail">${esc(s.detail || '')}</div>
+          </div>
+        </div>`;
+    }).join('') + '</div>';
+  } else {
+    stepsHtml = `
+      <div class="steps"><div class="step running">
+        <div class="step-rail"><div class="step-dot"></div></div>
+        <div class="step-body">
+          <div class="step-name">正在理解你的指令…</div>
+          <div class="step-detail">语义解析 · 意图白名单校验 · 设备路由</div>
+        </div>
+      </div></div>`;
+  }
+
+  const cancelHtml = isRunning
+    ? `<div class="running-actions"><button class="cancel-btn" onclick="cancelTask('${esc(task.id)}')">🛑 中止任务</button></div>`
+    : '';
+
+  const uploadedEvidence = (task.evidence || []).filter((e) => e && e.url);
+  const evidenceHtml = uploadedEvidence.length
+    ? '<div class="evidence-strip">' + uploadedEvidence.map((e) => `<a href="${esc(e.url)}" target="_blank">🖼 诊断截图 (${esc(e.stage)})</a>`).join('') + '</div>'
+    : '';
+
+  let resultHtml = '';
+  if (task.status === 'success' && task.result) {
+    resultHtml = `
+      <div class="result-box success">
+        <div class="r-icon">🎉</div>
+        <div>
+          <div class="r-title">任务执行成功</div>
+          <div class="r-desc">${esc(task.result.summary)}<br>总耗时 ${durStr} · 执行设备 ${esc(task.device)}</div>
+          ${task.result.link ? `<a class="r-link" href="${esc(task.result.link)}" target="_blank">${esc(task.result.linkText || '查看结果')} →</a>` : ''}
+          ${evidenceHtml}
+        </div>
+      </div>`;
+  } else if (manual) {
+    resultHtml = `
+      <div class="result-box manual">
+        <div class="r-icon">🖥️</div>
+        <div>
+          <div class="r-title">${occupied ? '腾讯会议正在使用中' : '请在电脑上确认'}</div>
+          <div class="r-desc">${esc(task.error.message)}<br>${esc(task.error.suggestion)}</div>
+          ${personal && !occupied ? '<button class="edit-btn" type="button" onclick="submitTask(\'configure\')">在 Mac 上更换会议号并入会</button>' : ''}
+        </div>
+      </div>`;
+  } else if (task.status === 'failed' && task.error) {
+    const canDirectRetry = !['ERR_EMPTY_INPUT', 'ERR_MISSING_PARAM', 'ERR_MEETING_CODE', 'ERR_UNSUPPORTED'].includes(task.error.code);
+    resultHtml = `
+      <div class="result-box failed">
+        <div class="r-icon">⚠️</div>
+        <div>
+          <div class="r-title">任务失败 · ${esc(task.error.code)}</div>
+          <div class="r-desc">${esc(task.error.message)}<br>💡 ${esc(task.error.suggestion || '')}</div>
+          ${task.error.degradedToGuide ? '<div class="degrade-tag">🖥 已在电脑屏幕弹出本地引导卡片并预填剪贴板</div>' : ''}
+          ${evidenceHtml}
+          <div class="btn-row">
+            ${canDirectRetry ? `<button class="retry-btn" onclick="retryTask('${esc(task.id)}')">🔄 一键重试</button>` : ''}
+            <button class="${canDirectRetry ? 'edit-btn' : 'retry-btn'}" onclick="fill('${esc(task.instruction).replace(/'/g, "\\'")}'); window.scrollTo({top:0,behavior:'smooth'})">✏️ 修改后重试</button>
+          </div>
+        </div>
+      </div>`;
+  }
+
+  const html = `
+    <div class="task-card">
+      <div class="task-head">
+        <div class="task-icon ${intentClass(task.intent)}">${intentIcon(task.intent)}</div>
+        <div style="min-width:0;flex:1">
+          <div class="task-instr">“${esc(task.instruction)}”</div>
+          <div class="task-meta">
+            ${modeBadge(task.executionMode)}
+            <span>🕐 ${timeStr}</span>
+            <span>📋 ${esc(task.id)}</span>
+            <span>🏷 ${personal ? '快速会议' : intentName(task.intent)}</span>
+          </div>
+        </div>
+        <div class="status-badge ${manual ? 'manual' : task.status}">${occupied ? '未重复入会' : manual ? '需确认' : statusName(task.status)}</div>
+      </div>
+      ${stepsHtml}
+      ${cancelHtml}
+      ${resultHtml}
+    </div>`;
+
+  const section = document.getElementById('taskSection');
+  const old = section.querySelector('.task-card');
+  if (old) old.remove();
+  section.insertAdjacentHTML('afterbegin', html);
+}
+
+function connectSSE() {
+  eventSource = new EventSource(API + '/api/events');
+  eventSource.onmessage = (e) => {
+    const ev = JSON.parse(e.data);
+    if (ev.type === 'connected' && ev.devices) {
+      renderDevices(ev.devices);
+      // A phone may have missed the final event while its screen was locked.
+      if (currentTask?.intent === 'meeting_create' &&
+          !['failed', 'success'].includes(currentTask.status)) {
+        const id = currentTask.id;
+        fetch(API + '/api/tasks/' + encodeURIComponent(id), { cache: 'no-store' })
+          .then(res => res.json()).then(({task}) => {
+            if (task?.id === id && currentTask?.id === id && ['success','failed'].includes(task.status)) {
+              currentTask = task;
+              renderTask(task);
+            }
+          }).catch(() => {});
+      }
+    } else if (ev.type === 'devices_update' && ev.devices) {
+      renderDevices(ev.devices);
+    } else if (ev.type === 'task_update' && currentTask && ev.task.id === currentTask.id) {
+      currentTask = ev.task;
+      renderTask(currentTask);
+      if (currentTask.status === 'success') toast('🎉 任务完成：' + (currentTask.result?.summary || '执行成功'));
+      if (['ERR_IN_MEETING', 'ERR_MEETING_BUSY'].includes(currentTask.error?.code)) toast('腾讯会议正在使用中，未重复入会。');
+      else if (currentTask.error?.code === 'ERR_MEETING_CONFIRM_REQUIRED') toast('请在电脑上确认会议状态');
+      else if (currentTask.status === 'failed') toast('⚠️ 任务失败：' + (currentTask.error?.message || ''), true);
+    }
+  };
+  eventSource.onerror = () => {
+    setTimeout(connectSSE, 3000);
+    eventSource.close();
+  };
+}
+
+document.getElementById('deviceSelect').addEventListener('change', updateHeaderControls);
+document.getElementById('instruction').addEventListener('keydown', (e) => {
+  if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); submitTask(); }
+});
+
+loadDevices();
+connectSSE();
+</script>
+</body>
+</html>

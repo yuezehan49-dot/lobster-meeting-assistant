@@ -1,0 +1,23 @@
+{
+  "name": "lobster-meeting-assistant",
+  "version": "0.2.0",
+  "private": true,
+  "description": "龙虾脑 · 在局域网内用手机控制腾讯会议，查看电脑端的任务进度。",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/yuezehan49-dot/lobster-meeting-assistant.git"
+  },
+  "engines": { "node": ">=18" },
+  "scripts": {
+    "start": "node server.js",
+    "check": "node --check server.js && node --check record-demo.mjs",
+    "test": "node --test tests/server.test.cjs",
+    "demo:record": "node record-demo.mjs"
+  },
+  "dependencies": {
+    "qrcode": "^1.5.4"
+  },
+  "devDependencies": {
+    "playwright": "^1.66.1"
+  }
+}
